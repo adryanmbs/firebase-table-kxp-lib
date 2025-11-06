@@ -23,15 +23,15 @@ import { FormControl, FormArray, FormGroup } from '@angular/forms';
 })
 export class TableComponent implements OnInit {
   // INPUTS
-  @Input() data: TableData;
-  @Input() downloadTable: (arrange: Arrange, conditions: Condition[]) => void;
+  @Input() data!: TableData;
+  @Input() downloadTable?: (arrange: Arrange, conditions: Condition[]) => void;
   arrange: Arrange | null = null;
   // VARIABLES
-  dataSource: MatTableDataSource<any>;
+  dataSource!: MatTableDataSource<any>;
   currentPageNumber = 1;
   currentClientPageIndex = 0;
 
-  public items = [];
+  public items: any[] = [];
   public isLoading = false;
   private lastDoc: QueryDocumentSnapshot<any> | null = null;
   private firstDoc: QueryDocumentSnapshot<any> | null = null;
@@ -52,19 +52,19 @@ export class TableComponent implements OnInit {
   sortableDropdownItems: any[] = [];
   pageSize = 25;
   totalItems = 0;
-  pageEvent: PageEvent;
+  pageEvent?: PageEvent;
   filterValue: string | null = null;
 
   hasFilterableColumn: boolean = false;
   hasSortableColumn: boolean = false;
-  filterPredicate;
+  filterPredicate: ((data: any, filter: string) => boolean) | undefined;
   private filterSubject = new Subject<string>();
   private readonly debounceTimeMs = 500;
 
   selectedTab: number = 0;
 
-  @ViewChild(MatPaginator) paginator: MatPaginator;
-  @ViewChild(MatSort) sort: MatSort;
+  @ViewChild(MatPaginator) paginator!: MatPaginator;
+  @ViewChild(MatSort) sort!: MatSort;
 
   // Propriedades para controle do tooltip
   hoveredCell: { row: any; col: any } | null = null;
@@ -103,19 +103,19 @@ export class TableComponent implements OnInit {
 
     if (filterData) {
       if (filterData.selectFilter) {
-        newFilterGroup.get('selectFilter').setValue(filterData.selectFilter);
+        newFilterGroup.get('selectFilter')?.setValue(filterData.selectFilter);
       }
       if (filterData.typeFilter) {
-        newFilterGroup.get('typeFilter').setValue(filterData.typeFilter);
+        newFilterGroup.get('typeFilter')?.setValue(filterData.typeFilter);
       }
       if (filterData.selectItem) {
-        newFilterGroup.get('selectItem').setValue(filterData.selectItem);
+        newFilterGroup.get('selectItem')?.setValue(filterData.selectItem);
       }
       if (filterData.initialDate) {
-        newFilterGroup.get('initialDate').setValue(filterData.initialDate);
+        newFilterGroup.get('initialDate')?.setValue(filterData.initialDate);
       }
       if (filterData.finalDate) {
-        newFilterGroup.get('finalDate').setValue(filterData.finalDate);
+        newFilterGroup.get('finalDate')?.setValue(filterData.finalDate);
       }
     }
 
@@ -125,7 +125,7 @@ export class TableComponent implements OnInit {
   onSelectFilterChange() {
     const lastIndex = this.filtersForm.length - 1;
     const lastFilter = this.filtersForm.at(lastIndex);
-    if (lastFilter.get('selectFilter').value) {
+    if (lastFilter.get('selectFilter')?.value) {
       this.addFilter();
     }
   }
@@ -223,9 +223,10 @@ export class TableComponent implements OnInit {
       if (this.data.totalRef) {
         for (const totalRef of this.data.totalRef) {
           const totalRefDoc = await totalRef.ref.get();
-          if (totalRefDoc.data())
+          const docData = totalRefDoc.data() as any;
+          if (docData && docData[totalRef.field])
             this.totalItems = (this.totalItems +
-              totalRefDoc.data()[totalRef.field]) as number;
+              docData[totalRef.field]) as number;
         }
       }
       this.isLoading = false;
@@ -351,14 +352,15 @@ export class TableComponent implements OnInit {
     }
 
     const activeFilters = this.filtersForm.controls
-      .flatMap((group: FormGroup) => {
-        const selectedFilter = group.get('selectFilter').value;
+      .flatMap((control) => {
+        const group = control as FormGroup;
+        const selectedFilter = group.get('selectFilter')?.value;
         if (!selectedFilter) return [];
 
         const arrange = selectedFilter.arrange;
 
         if (arrange === 'filter') {
-          const filterValue = group.get('typeFilter').value;
+          const filterValue = group.get('typeFilter')?.value;
           if (!filterValue) return [];
           return {
             arrange,
@@ -366,13 +368,13 @@ export class TableComponent implements OnInit {
               property: selectedFilter.property,
               filtering: filterValue,
             },
-            dateFilter: null,
+            dateFilter: undefined,
           };
         }
 
         if (arrange === 'filterByDate') {
-          const initial = group.get('initialDate').value;
-          const final = group.get('finalDate').value;
+          const initial = group.get('initialDate')?.value;
+          const final = group.get('finalDate')?.value;
           if (initial && final) {
             const [dayI, monthI, yearI] = initial.split('/');
             const initialDate = new Date(`${monthI}/${dayI}/${yearI}`);
@@ -381,7 +383,7 @@ export class TableComponent implements OnInit {
             finalDate.setHours(23, 59, 59);
             return {
               arrange,
-              filter: null,
+              filter: undefined,
               dateFilter: {
                 initial: initialDate,
                 final: finalDate,
@@ -392,7 +394,7 @@ export class TableComponent implements OnInit {
         }
 
         if (selectedFilter.hasOwnProperty('items') && arrange === 'equals') {
-          const selectedItems = group.get('selectItem').value;
+          const selectedItems = group.get('selectItem')?.value;
           if (Array.isArray(selectedItems) && selectedItems.length > 0) {
             return selectedItems.map((item) => ({
               arrange,
@@ -400,7 +402,7 @@ export class TableComponent implements OnInit {
                 property: item.property,
                 filtering: item.value,
               },
-              dateFilter: null,
+              dateFilter: undefined,
             }));
           }
         }
@@ -430,8 +432,8 @@ export class TableComponent implements OnInit {
     this.items = result.items;
     await this.loadRelations();
     await this.loadQueryLengths();
-    this.lastDoc = result.lastDoc;
-    this.firstDoc = result.firstDoc;
+    this.lastDoc = result.lastDoc as any;
+    this.firstDoc = result.firstDoc as any;
 
     // Atualizar currentClientPageIndex se retornado pelo fallback
     if (result.currentClientPageIndex !== undefined) {
@@ -442,10 +444,11 @@ export class TableComponent implements OnInit {
     if (this.data.totalRef) {
       for (const totalRef of this.data.totalRef) {
         const totalRefDoc = await totalRef.ref.get();
-        if (totalRefDoc.data() || result.filterLength) {
+        const docData = totalRefDoc.data() as any;
+        if (docData || result.filterLength) {
           sum =
             result.filterLength ??
-            ((sum + totalRefDoc.data()[totalRef.field]) as number);
+            ((sum + (docData ? docData[totalRef.field] : 0)) as number);
         }
       }
       this.totalItems = sum;
@@ -457,10 +460,10 @@ export class TableComponent implements OnInit {
   }
 
   async onPageChange(event?: PageEvent) {
-    if (this.data.pagination === true) {
+    if (this.data.pagination === true && event) {
       this.isLoading = true;
 
-      const previousPageIndex = event.previousPageIndex;
+      const previousPageIndex = event.previousPageIndex ?? 0;
       const pageIndex = event.pageIndex;
       const currentComponentPageSize = this.pageSize;
       const eventPageSize = event.pageSize;
@@ -478,9 +481,12 @@ export class TableComponent implements OnInit {
       // Atualizar currentClientPageIndex sempre para o fallback
       this.currentClientPageIndex = pageIndex;
 
-      if (pageIndex > previousPageIndex) {
+      if (previousPageIndex !== undefined && pageIndex > previousPageIndex) {
         this.currentPageNumber++;
-      } else if (pageIndex < previousPageIndex) {
+      } else if (
+        previousPageIndex !== undefined &&
+        pageIndex < previousPageIndex
+      ) {
         this.currentPageNumber = Math.max(1, this.currentPageNumber - 1);
       }
 
@@ -546,12 +552,12 @@ export class TableComponent implements OnInit {
           'Evento inicial do paginador para pág 0. ngOnInit carregou.'
         );
         this.isLoading = false;
-        this.pageEvent = event;
+        if (event) this.pageEvent = event;
         return;
       } else {
         console.warn('INESPERADO! Condição de navegação não tratada:', event);
         this.isLoading = false;
-        this.pageEvent = event;
+        if (event) this.pageEvent = event;
         return;
       }
 
@@ -567,7 +573,7 @@ export class TableComponent implements OnInit {
         }
       }
 
-      this.pageEvent = event;
+      if (event) this.pageEvent = event;
       this.isLoading = false;
     }
   }
@@ -603,7 +609,7 @@ export class TableComponent implements OnInit {
     newProperty: string;
   }): Promise<string> {
     try {
-      let snapshot: firestore.DocumentSnapshot<unknown>;
+      let snapshot: firestore.DocumentSnapshot<unknown> | undefined;
       if (
         params.id !== '' &&
         params.id !== undefined &&
@@ -614,11 +620,14 @@ export class TableComponent implements OnInit {
           this.firestore.collection(params.collection).doc(params.id).get()
         );
       }
-      if (snapshot && snapshot.exists)
-        return snapshot.data()[params.newProperty] ?? '';
+      if (snapshot && snapshot.exists) {
+        const data = snapshot.data() as any;
+        return data?.[params.newProperty] ?? '';
+      }
       return '';
     } catch (e) {
       console.log(e);
+      return '';
     }
   }
 
@@ -627,11 +636,13 @@ export class TableComponent implements OnInit {
       .filter((col) => col.relation)
       .flatMap((col) =>
         this.items.map(async (item) => {
-          item[col.property] = await this.getRelation({
-            id: item[col.relation.property],
-            collection: col.relation.collection,
-            newProperty: col.relation.newProperty,
-          });
+          if (col.relation) {
+            item[col.property] = await this.getRelation({
+              id: item[col.relation.property],
+              collection: col.relation.collection,
+              newProperty: col.relation.newProperty,
+            });
+          }
         })
       );
 
@@ -663,28 +674,34 @@ export class TableComponent implements OnInit {
       .filter((col) => col.queryLength)
       .flatMap((col) =>
         this.items.map(async (item) => {
-          item[col.property] = await this.getQueryLength({
-            item: item,
-            relation: col.queryLength,
-          });
+          if (col.queryLength) {
+            item[col.property] = await this.getQueryLength({
+              item: item,
+              relation: col.queryLength,
+            });
+          }
         })
       );
     await Promise.all(lengthPromises);
   }
 
   private filterItems() {
-    this.data.conditions.forEach((cond) => {
-      this.items = this.items.filter((item) => {
-        const operatorFunction = this.tableService.operators[cond.operator];
-        if (operatorFunction) {
-          return operatorFunction(
-            item[cond.firestoreProperty],
-            cond.dashProperty
-          );
-        }
-        return false;
+    if (this.data.conditions) {
+      this.data.conditions.forEach((cond) => {
+        this.items = this.items.filter((item) => {
+          const operatorFunction = (this.tableService.operators as any)[
+            cond.operator
+          ];
+          if (operatorFunction) {
+            return operatorFunction(
+              item[cond.firestoreProperty],
+              cond.dashProperty
+            );
+          }
+          return false;
+        });
       });
-    });
+    }
   }
 
   // Filtro de data
@@ -707,7 +724,7 @@ export class TableComponent implements OnInit {
     await this.loadItemsPaginated('reload', true);
     this.currentArrange =
       this.filtersForm.length > 0
-        ? this.filtersForm.at(0).get('selectFilter').value.arrange
+        ? this.filtersForm.at(0).get('selectFilter')?.value?.arrange ?? ''
         : '';
     this.paginator.firstPage();
   }
@@ -715,10 +732,14 @@ export class TableComponent implements OnInit {
   async resetFilter() {
     if (!this.data.pagination) {
       this.dataSource.filter = '';
-      this.dataSource.filterPredicate = this.filterPredicate;
+      if (this.filterPredicate) {
+        this.dataSource.filterPredicate = this.filterPredicate;
+      }
     } else {
       this.dataSource.filter = '';
-      this.dataSource.filterPredicate = this.filterPredicate;
+      if (this.filterPredicate) {
+        this.dataSource.filterPredicate = this.filterPredicate;
+      }
     }
     this.filtersForm.clear();
     this.addFilter();
@@ -745,7 +766,7 @@ export class TableComponent implements OnInit {
 
   updateDisplayedColumns() {
     if (this.dataSource) {
-      this.dataSource = new MatTableDataSource([]);
+      this.dataSource = new MatTableDataSource<any>([]);
     }
 
     this.columnProperties = this.data.displayedColumns.map((column) => {
@@ -875,15 +896,19 @@ export class TableComponent implements OnInit {
   }
 
   getRealTabIndex(groupIndex: number, tabIndexInGroup: number): number {
+    if (!this.data.tabs?.tabsData) return 0;
     const totalGroups = Math.ceil(this.data.tabs.tabsData.length / 6);
     const realGroupIndex = totalGroups - 1 - groupIndex;
     return realGroupIndex * 6 + tabIndexInGroup;
   }
 
   onTableSelected(i: number, j: number) {
+    if (!this.data.tabs?.tabsData || !this.data.tabs.method) return;
     this.selectedTab = this.getRealTabIndex(i, j);
     const tab = this.data.tabs.tabsData[this.selectedTab];
-    this.data.tabs.method(tab, this.selectedTab);
+    if (tab) {
+      this.data.tabs.method(tab, this.selectedTab);
+    }
   }
 
   isTabSelected(originalIndex: number): boolean {

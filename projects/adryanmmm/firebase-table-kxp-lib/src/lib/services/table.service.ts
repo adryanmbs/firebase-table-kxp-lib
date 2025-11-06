@@ -10,7 +10,7 @@ import { firstValueFrom } from 'rxjs';
 import { MatDialog } from '@angular/material/dialog';
 import { ToastrService } from 'ngx-toastr';
 import { AbstractControl, ValidatorFn } from '@angular/forms';
-import moment from 'moment';
+import * as moment from 'moment';
 
 interface PaginationResult {
   items: any[];
@@ -164,7 +164,7 @@ export class TableService {
             break;
           }
 
-          boundaryDoc = snapshot.docs[0];
+          boundaryDoc = snapshot.docs[0] as any;
 
           allFetchedDocs = [...snapshot.docs, ...allFetchedDocs];
 
@@ -586,10 +586,11 @@ export class TableService {
         (cond: Condition) => cond !== appliedCondition
       );
       if (remainingConditions.length > 0) {
+        const operators = this.operators;
         items = items.filter((item: any) => {
           return remainingConditions.every((cond: Condition) => {
             const operatorFn =
-              this.operators[cond.operator as keyof typeof this.operators];
+              operators[cond.operator as keyof typeof operators];
             return operatorFn
               ? operatorFn(item[cond.firestoreProperty], cond.dashProperty)
               : false;
