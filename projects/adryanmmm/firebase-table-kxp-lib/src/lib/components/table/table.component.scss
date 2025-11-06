@@ -1,0 +1,22 @@
+::ng-deep .hide-length .mat-mdc-paginator-range-label {
+    display: none;
+}
+
+::ng-deep .hide-next-button .mat-mdc-tooltip-trigger.mat-mdc-paginator-navigation-next.mdc-icon-button.mat-mdc-icon-button.mat-unthemed.mat-mdc-button-base{
+  visibility: hidden;
+}
+
+::ng-deep  .hide-next-button .mat-mdc-tooltip-trigger.mat-mdc-paginator-navigation-last.mdc-icon-button.mat-mdc-icon-button.mat-unthemed.mat-mdc-button-base.ng-star-inserted {
+  visibility: hidden;
+}
+
+::ng-deep .mat-mdc-text-field-wrapper.mdc-text-field.ng-tns-c162-1.mdc-text-field--filled{
+  width: 25dvw;
+}
+
+::ng-deep .custom-filter .mat-mdc-text-field-wrapper {
+  width: 20dvw;
+  max-width: 300px;
+}
+
+
